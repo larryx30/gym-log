@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>大熊重訓進步紀錄</title>
 <style>
-:root{--bg:#faf9f5;--panel:#fff;--fg:#1f1e1d;--muted:#6b6a66;--line:#e6e3da;--accent:#c96442;--grid:#eeebe3}
-@media (prefers-color-scheme:dark){:root{--bg:#1f1e1d;--panel:#2a2927;--fg:#f0eee6;--muted:#a3a19a;--line:#3a3936;--accent:#e08a6a;--grid:#33322f}}
+:root{--bg:#faf9f5;--panel:#fff;--fg:#1f1e1d;--muted:#6b6a66;--line:#e6e3da;--accent:#c96442;--grid:#eeebe3;--idle:#e4e0d6;--neutral:#efece4;--hot:#d64541;--hotsel:#9e2a26}
+@media (prefers-color-scheme:dark){:root{--bg:#1f1e1d;--panel:#2a2927;--fg:#f0eee6;--muted:#a3a19a;--line:#3a3936;--accent:#e08a6a;--grid:#33322f;--idle:#45433f;--neutral:#383633;--hot:#e5534b;--hotsel:#ff8a80}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.5}
 .wrap{max-width:860px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:28px}
@@ -36,6 +36,41 @@ th{font-size:12px;color:var(--muted);font-weight:600}
 .note{color:var(--muted);font-size:12px}
 tr.g td{background:var(--bg);font-weight:600}
 footer{font-size:12px;color:var(--muted)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;font:inherit;font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;line-height:1.2;text-align:center}
+.chip small{display:block;font-size:11px;color:var(--muted)}
+.chip.on{background:var(--hot);border-color:var(--hot);color:#fff}
+.chip.on small{color:#fff;opacity:.85}
+.body{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 6px 6px}
+.body figure{margin:0;text-align:center}
+.body figcaption{font-size:12px;color:var(--muted)}
+.body svg{width:100%;max-width:220px;height:auto;display:block;margin:0 auto}
+.m{fill:var(--idle);stroke:var(--bg);stroke-width:1.5;transition:fill .2s}
+.m.hit{fill:var(--hot);cursor:pointer}
+.m.sel{fill:var(--hotsel);stroke:var(--fg);stroke-width:2}
+.n0{fill:var(--neutral);stroke:var(--bg);stroke-width:1.5}
+.hint{font-size:13px;color:var(--muted);margin:10px 2px 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font:inherit;font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--hot);color:var(--hot);background:transparent;cursor:pointer}
+.tag.on{background:var(--hot);color:#fff}
+.tag.other{border-color:var(--line);color:var(--muted);cursor:default}
+.panel{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.panel h3{font-size:16px;margin:4px 2px}
+.ex{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ex>button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:12px 14px;cursor:pointer}
+.ex .nm{font-weight:600}
+.ex .sm{font-size:12px;color:var(--muted)}
+.ex .ar{color:var(--muted);transition:transform .2s}
+.ex.open .ar{transform:rotate(90deg)}
+.sets{display:none;padding:0 14px 12px}
+.ex.open .sets{display:block}
+.set{display:flex;justify-content:space-between;padding:6px 0;border-top:1px dashed var(--line);font-variant-numeric:tabular-nums;font-size:14px}
+.set .k{color:var(--muted)}
+.go{margin-top:8px;font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+details.all{margin-top:6px}
+details.all summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 2px}
+
 </style>
 </head>
 <body>
@@ -56,14 +91,51 @@ footer{font-size:12px;color:var(--muted)}
     <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
     <p class="delta" id="delta"></p>
   </section>
-  <section>
+  <section id="daySec">
     <h2>訓練日誌</h2>
-    <p class="sub">依日期列出每天練的部位與動作，重量單位是 kg。</p>
-    <select id="dateSel" aria-label="選擇日期"></select>
+    <p class="sub">選一天，紅色是當天練到的部位。點紅色部位看動作，再點動作看每一組。</p>
+    <div class="chips" id="dateChips"></div>
+    <div class="body">
+      <figure><svg viewBox="0 0 160 360" role="img" aria-label="正面肌群">
+<circle class="n0" cx="80" cy="26" r="16"/><rect class="n0" x="72" y="40" width="16" height="12" rx="3"/>
+<ellipse class="m" data-r="delt" cx="45" cy="66" rx="14" ry="12"/><ellipse class="m" data-r="delt" cx="115" cy="66" rx="14" ry="12"/>
+<path class="m" data-r="chestU" d="M79,56 L58,58 Q50,64 52,76 L79,76 Z"/><path class="m" data-r="chestU" d="M81,56 L102,58 Q110,64 108,76 L81,76 Z"/>
+<path class="m" data-r="chestL" d="M79,77 L52,77 Q52,90 62,96 Q72,98 79,94 Z"/><path class="m" data-r="chestL" d="M81,77 L108,77 Q108,90 98,96 Q88,98 81,94 Z"/>
+<ellipse class="m" data-r="biceps" cx="38" cy="98" rx="9" ry="18"/><ellipse class="m" data-r="biceps" cx="122" cy="98" rx="9" ry="18"/>
+<ellipse class="n0" cx="33" cy="138" rx="8" ry="20"/><ellipse class="n0" cx="127" cy="138" rx="8" ry="20"/>
+<circle class="n0" cx="31" cy="165" r="6"/><circle class="n0" cx="129" cy="165" r="6"/>
+<rect class="m" data-r="abs" x="67" y="99" width="26" height="56" rx="6"/>
+<path class="m" data-r="abs" d="M65,100 L57,101 Q54,130 62,156 L65,156 Z"/><path class="m" data-r="abs" d="M95,100 L103,101 Q106,130 98,156 L95,156 Z"/>
+<path class="n0" d="M60,158 L100,158 L104,174 L56,174 Z"/>
+<path class="m" data-r="quads" d="M56,176 Q50,214 60,252 L77,252 Q81,214 79,176 Z"/><path class="m" data-r="quads" d="M104,176 Q110,214 100,252 L83,252 Q79,214 81,176 Z"/>
+<ellipse class="n0" cx="67" cy="288" rx="9" ry="28"/><ellipse class="n0" cx="93" cy="288" rx="9" ry="28"/>
+<ellipse class="n0" cx="65" cy="324" rx="10" ry="5"/><ellipse class="n0" cx="95" cy="324" rx="10" ry="5"/>
+</svg><figcaption>正面</figcaption></figure>
+      <figure><svg viewBox="0 0 160 360" role="img" aria-label="背面肌群">
+<circle class="n0" cx="80" cy="26" r="16"/><rect class="n0" x="72" y="40" width="16" height="12" rx="3"/>
+<path class="m" data-r="upperback" d="M80,46 L58,58 L66,70 L94,70 L102,58 Z"/>
+<ellipse class="m" data-r="reardelt" cx="45" cy="66" rx="14" ry="12"/><ellipse class="m" data-r="reardelt" cx="115" cy="66" rx="14" ry="12"/>
+<path class="m" data-r="upperback" d="M67,71 L93,71 L91,94 L69,94 Z"/>
+<path class="m" data-r="lats" d="M58,72 L66,72 L69,95 L75,132 L63,130 Q53,100 58,72 Z"/><path class="m" data-r="lats" d="M102,72 L94,72 L91,95 L85,132 L97,130 Q107,100 102,72 Z"/>
+<rect class="n0" x="71" y="96" width="18" height="50" rx="5"/>
+<ellipse class="m" data-r="triceps" cx="38" cy="98" rx="9" ry="18"/><ellipse class="m" data-r="triceps" cx="122" cy="98" rx="9" ry="18"/>
+<ellipse class="n0" cx="33" cy="138" rx="8" ry="20"/><ellipse class="n0" cx="127" cy="138" rx="8" ry="20"/>
+<circle class="n0" cx="31" cy="165" r="6"/><circle class="n0" cx="129" cy="165" r="6"/>
+<path class="n0" d="M62,134 L98,134 L100,150 L60,150 Z"/>
+<path class="m" data-r="glutes" d="M79,151 L60,151 Q54,172 64,180 Q74,184 79,176 Z"/><path class="m" data-r="glutes" d="M81,151 L100,151 Q106,172 96,180 Q86,184 81,176 Z"/>
+<path class="m" data-r="hams" d="M58,184 Q53,218 61,252 L77,252 Q81,218 78,184 Z"/><path class="m" data-r="hams" d="M102,184 Q107,218 99,252 L83,252 Q79,218 82,184 Z"/>
+<ellipse class="n0" cx="67" cy="288" rx="9" ry="28"/><ellipse class="n0" cx="93" cy="288" rx="9" ry="28"/>
+<ellipse class="n0" cx="65" cy="324" rx="10" ry="5"/><ellipse class="n0" cx="95" cy="324" rx="10" ry="5"/>
+</svg><figcaption>背面</figcaption></figure>
+    </div>
+    <div class="tags" id="tags"></div>
+    <div class="panel" id="panel"><p class="hint">點上面的紅色部位，或下面的部位標籤。</p></div>
+    <details class="all"><summary>完整清單（全部日期）</summary>
     <div class="tw"><table>
       <thead><tr><th class="nw">部位</th><th>動作</th><th class="n">重量</th><th class="n">組</th><th class="n">次數</th></tr></thead>
       <tbody id="log"></tbody>
     </table></div>
+    </details>
   </section>
   <footer>資料更新：<span id="updated"></span></footer>
 </div>
@@ -144,14 +216,87 @@ function drawChart() {
   } else { d.className = 'delta flat'; d.textContent = '目前只有一次紀錄，下次練完就有曲線了。'; }
 }
 
-$('dateSel').append(new Option('全部日期', 'all'));
-for (const dt of [...dates].reverse()) $('dateSel').append(new Option(dt, dt));
-$('dateSel').value = last || 'all';
-$('dateSel').onchange = drawLog;
+const REGIONS = {chestU:'上胸', chestL:'下胸', delt:'三角肌', biceps:'二頭', abs:'腹肌／核心', quads:'大腿前側', upperback:'上背', reardelt:'後三角', lats:'背闊肌', triceps:'三頭', glutes:'臀部', hams:'腿後側'};
+const MAP = {'胸大肌':['chestU','chestL'], '上胸':['chestU'], '下胸':['chestL'], '背（垂直拉）':['lats'], '背（水平拉）':['upperback'], '二頭':['biceps'], '三頭':['triceps'], '三角肌（側）':['delt'], '三角肌（後）':['reardelt'], '肩膀保養':['reardelt'], '腿（維持）':['quads','glutes'], '腿後側':['hams'], '臀部':['glutes'], '臀中肌':['glutes'], '核心':['abs'], '腹肌':['abs']};
+const ORDER = ['chestU','chestL','delt','reardelt','upperback','lats','biceps','triceps','abs','glutes','quads','hams'];
+const WD = ['日','一','二','三','四','五','六'];
+let curDate = last, curRegion = null;
+const chipBox = $('dateChips');
+for (const dt of [...dates].reverse()) {
+  const b = el('button', {class: 'chip', 'data-d': dt});
+  b.append(document.createTextNode(dt.slice(5).replace('-', '/')));
+  b.append(el('small', {}, '週' + WD[new Date(dt + 'T00:00:00Z').getUTCDay()]));
+  b.onclick = () => { curDate = dt; curRegion = null; drawDay(); };
+  chipBox.append(b);
+}
+document.querySelectorAll('.m').forEach(p => p.addEventListener('click', () => { if (p.classList.contains('hit')) { curRegion = p.dataset.r; drawDay(); } }));
+
+function dayRows() { return DATA.filter(r => r['日期'] === curDate); }
+function drawDay() {
+  chipBox.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.d === curDate));
+  const rows = dayRows();
+  const hit = new Set(); const others = new Set();
+  for (const r of rows) { const rs = MAP[r['肌群']]; if (rs) rs.forEach(x => hit.add(x)); else others.add(r['肌群']); }
+  if (curRegion && !hit.has(curRegion)) curRegion = null;
+  document.querySelectorAll('.m').forEach(p => { p.classList.toggle('hit', hit.has(p.dataset.r)); p.classList.toggle('sel', p.dataset.r === curRegion); });
+  const tags = $('tags'); tags.replaceChildren();
+  for (const k of ORDER) if (hit.has(k)) {
+    const t = el('button', {class: 'tag' + (k === curRegion ? ' on' : '')}, REGIONS[k]);
+    t.onclick = () => { curRegion = k; drawDay(); }; tags.append(t);
+  }
+  for (const o of others) tags.append(el('span', {class: 'tag other'}, '其他：' + o));
+  drawPanel(rows);
+}
+
+function setLines(list) {
+  // list: rows of one exercise on one day, in order
+  const out = []; let n = 0;
+  for (const r of list) {
+    const w = num(r['重量']); const k = num(r['組數']);
+    const wt = w === null ? '—' : (w === 0 ? '不掛重量' : fmt(w) + ' kg');
+    const reps = r['次數'] ? ' × ' + r['次數'] : '';
+    if (k && k > 1) { out.push([`第 ${n + 1}–${n + k} 組`, wt + reps, r['重量說明']]); n += k; }
+    else { n += 1; out.push([`第 ${n} 組`, wt + reps, r['重量說明']]); }
+  }
+  return out;
+}
+
+function drawPanel(rows) {
+  const panel = $('panel'); panel.replaceChildren();
+  if (!curRegion) { panel.append(el('p', {class: 'hint'}, rows.length ? '點上面的紅色部位，或下面的部位標籤。' : '這天沒有紀錄。')); return; }
+  const groups = new Set(Object.entries(MAP).filter(([g, rs]) => rs.includes(curRegion)).map(([g]) => g));
+  const sel = rows.filter(r => groups.has(r['肌群'])).sort((a, b) => a['序'] - b['序']);
+  panel.append(el('h3', {}, REGIONS[curRegion] + '　' + [...new Set(sel.map(r => r['肌群']))].join('、')));
+  const byEx = new Map(); for (const r of sel) { if (!byEx.has(r['動作'])) byEx.set(r['動作'], []); byEx.get(r['動作']).push(r); }
+  for (const [ex, list] of byEx) {
+    const lines = setLines(list);
+    const ws = list.map(r => num(r['重量'])).filter(v => v !== null && v > 0);
+    const card = el('div', {class: 'ex'});
+    const head = el('button', {type: 'button'});
+    const left = el('div'); left.append(el('div', {class: 'nm'}, ex));
+    const totalSets = list.reduce((s, r) => s + (num(r['組數']) ?? 1), 0);
+    left.append(el('div', {class: 'sm'}, `${totalSets} 組` + (ws.length ? `・最重 ${fmt(Math.max(...ws))} kg` : '')));
+    head.append(left, el('span', {class: 'ar'}, '›'));
+    head.onclick = () => card.classList.toggle('open');
+    const sets = el('div', {class: 'sets'});
+    for (const [k, v, note] of lines) {
+      const row = el('div', {class: 'set'}); row.append(el('span', {class: 'k'}, k));
+      row.append(el('span', {}, v + (note ? '（' + note + '）' : ''))); sets.append(row);
+    }
+    if (counts.has(ex)) {
+      const go = el('button', {class: 'go', type: 'button'}, '看進步曲線 ↑');
+      go.onclick = () => { $('exSel').value = ex; drawChart(); document.getElementById('chart').scrollIntoView({behavior: 'smooth', block: 'center'}); };
+      sets.append(go);
+    }
+    card.append(head, sets);
+    panel.append(card);
+  }
+  if (byEx.size === 1) panel.querySelector('.ex').classList.add('open');
+}
 
 function drawLog() {
   const tb = $('log'); tb.replaceChildren();
-  const pick = $('dateSel').value;
+  const pick = 'all';
   const rows = DATA.filter(r => pick === 'all' || r['日期'] === pick)
     .sort((a, b) => a['日期'] === b['日期'] ? a['序'] - b['序'] : (a['日期'] < b['日期'] ? 1 : -1));
   let cur = null;
@@ -173,7 +318,7 @@ function drawLog() {
   }
 }
 
-drawChart(); drawLog();
+drawChart(); drawLog(); drawDay();
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawChart, 150); });
 </script>
 </body>
