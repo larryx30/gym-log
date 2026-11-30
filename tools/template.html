@@ -70,6 +70,20 @@ footer{font-size:12px;color:var(--muted)}
 .set .k{color:var(--muted)}
 .go{margin-top:8px;font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
 details.all{margin-top:6px}
+
+.gear-tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+.gear-tabs::-webkit-scrollbar{display:none}
+.gear{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.gc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.gc .t{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.gc .nm{font-weight:600;line-height:1.3}
+.gc .sg{flex:0 0 auto;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.gc .meta{font-size:12px;color:var(--muted)}
+.gc .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:14px;font-variant-numeric:tabular-nums}
+.gc .kv span:nth-child(odd){color:var(--muted)}
+.gc .nx{font-size:14px;padding:6px 10px;border-radius:8px;background:var(--bg)}
+.gc .nx b{color:var(--hot)}
+.gc .go{align-self:flex-start;margin-top:2px}
 details.all summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 2px}
 
 </style>
@@ -91,6 +105,12 @@ details.all summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px
     <select id="exSel" aria-label="選擇動作"></select>
     <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
     <p class="delta" id="delta"></p>
+  </section>
+  <section id="gearSec">
+    <h2>器材庫</h2>
+    <p class="sub">依肌群列出做過的所有器材，看上次從多重開始。起始重量不算熱身組；建議依上次最重那組是否做到 12 下判斷。</p>
+    <div class="gear-tabs" id="gearTabs"></div>
+    <div class="gear" id="gear"></div>
   </section>
   <section id="daySec">
     <h2>訓練日誌</h2>
@@ -290,7 +310,65 @@ function drawLog() {
   }
 }
 
-drawChart(); drawLog(); drawDay();
+
+const FAMILY = [['胸', ['胸大肌','上胸','下胸']], ['背', ['背（垂直拉）','背（水平拉）']], ['肩', ['三角肌（側）','三角肌（後）','肩膀保養']], ['二頭', ['二頭']], ['三頭', ['三頭']], ['腹／核心', ['腹肌','核心']], ['腿／臀', ['腿（維持）','腿後側','臀部','臀中肌']]];
+const repsNum = s => { const m = String(s || '').match(/\d+/g); return m ? Math.max(...m.map(Number)) : null; };
+function gearList(groups) {
+  const byEx = new Map();
+  for (const r of DATA) if (groups.includes(r['肌群'])) { if (!byEx.has(r['動作'])) byEx.set(r['動作'], []); byEx.get(r['動作']).push(r); }
+  const out = [];
+  for (const [ex, rows] of byEx) {
+    const ds = [...new Set(rows.map(r => r['日期']))].sort();
+    const lastD = ds[ds.length - 1];
+    const lastRows = rows.filter(r => r['日期'] === lastD).sort((a, b) => a['序'] - b['序']);
+    const weighted = rows.filter(r => num(r['重量']) !== null);
+    if (!weighted.length && !lastRows.length) continue;
+    const work = lastRows.filter(r => num(r['重量']) !== null && !String(r['重量說明'] || '').includes('熱身'));
+    const start = work[0] || lastRows.find(r => num(r['重量']) !== null);
+    let top = null; for (const r of lastRows) { const w = num(r['重量']); if (w !== null && (!top || w > num(top['重量']))) top = r; }
+    let best = null; for (const r of rows) { const w = num(r['重量']); if (w !== null && (!best || w > num(best['重量']))) best = r; }
+    const note = [...new Set(rows.map(r => r['重量說明']).filter(Boolean).filter(n => /單邊|合計|倍率|不含/.test(n)))][0] || '';
+    out.push({ex, sub: [...new Set(rows.map(r => r['肌群']))].join('、'), n: ds.length, lastD, start, top, best, note});
+  }
+  return out.sort((a, b) => a.lastD < b.lastD ? 1 : a.lastD > b.lastD ? -1 : b.n - a.n);
+}
+const wtxt = r => { if (!r) return '—'; const w = num(r['重量']); return w === 0 ? '不掛重量' : fmt(w) + ' kg'; };
+let curFam = null;
+function drawGear() {
+  const tabs = $('gearTabs'); tabs.replaceChildren();
+  const fams = FAMILY.map(([name, gs]) => [name, gs, gearList(gs)]).filter(f => f[2].length);
+  if (!curFam || !fams.some(f => f[0] === curFam)) curFam = fams[0] && fams[0][0];
+  for (const [name, , list] of fams) {
+    const b = el('button', {class: 'chip' + (name === curFam ? ' on' : '')}); b.append(document.createTextNode(name)); b.append(el('small', {}, list.length + ' 種'));
+    b.onclick = () => { curFam = name; drawGear(); }; tabs.append(b);
+  }
+  const box = $('gear'); box.replaceChildren();
+  const fam = fams.find(f => f[0] === curFam); if (!fam) return;
+  for (const g of fam[2]) {
+    const c = el('div', {class: 'gc'});
+    const t = el('div', {class: 't'}); t.append(el('div', {class: 'nm'}, g.ex), el('span', {class: 'sg'}, g.sub)); c.append(t);
+    c.append(el('div', {class: 'meta'}, `用過 ${g.n} 次・上次 ${g.lastD.slice(5).replace('-', '/')}` + (g.note ? `・${g.note.replace(/，?熱身/, '')}` : '')));
+    const kv = el('div', {class: 'kv'});
+    kv.append(el('span', {}, '上次起始'), el('span', {}, wtxt(g.start) + (g.start && g.start['次數'] ? ' × ' + g.start['次數'] : '')));
+    kv.append(el('span', {}, '上次最重'), el('span', {}, wtxt(g.top) + (g.top && g.top['次數'] ? ' × ' + g.top['次數'] : '')));
+    kv.append(el('span', {}, '歷史最重'), el('span', {}, wtxt(g.best) + (g.best ? '（' + g.best['日期'].slice(5).replace('-', '/') + '）' : '')));
+    c.append(kv);
+    if (g.top && num(g.top['重量']) !== null) {
+      const reps = repsNum(g.top['次數']); const w = num(g.top['重量']);
+      const nx = el('div', {class: 'nx'});
+      if (w === 0) nx.append(document.createTextNode('不掛重量：次數穩定做到 15 下再考慮掛片'));
+      else if (reps !== null && reps >= 12) { nx.append(document.createTextNode('下次：上次最重做到 ' + reps + ' 下，可以')); nx.append(el('b', {}, '加重')); }
+      else if (reps !== null && g.start && num(g.start['重量']) < w) { nx.append(document.createTextNode('下次：從 ' + wtxt(g.start) + ' 開始，最後一組')); nx.append(el('b', {}, '挑戰 ' + fmt(w) + ' kg')); nx.append(document.createTextNode(' 多做 1–2 下')); }
+      else if (reps !== null) { nx.append(document.createTextNode('下次：')); nx.append(el('b', {}, '維持 ' + fmt(w) + ' kg')); nx.append(document.createTextNode('，先做到 12 下')); }
+      else nx.append(document.createTextNode('下次：照上次重量開始'));
+      c.append(nx);
+    }
+    if (counts.has(g.ex)) { const go = el('button', {class: 'go', type: 'button'}, '看進步曲線 ↑'); go.onclick = () => { $('exSel').value = g.ex; drawChart(); $('chart').scrollIntoView({behavior: 'smooth', block: 'center'}); }; c.append(go); }
+    box.append(c);
+  }
+}
+
+drawChart(); drawLog(); drawDay(); drawGear();
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawChart, 150); });
 </script>
 </body>
