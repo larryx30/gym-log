@@ -84,6 +84,36 @@ details.all{margin-top:6px}
 .gc .nx{font-size:14px;padding:6px 10px;border-radius:8px;background:var(--bg)}
 .gc .nx b{color:var(--hot)}
 .gc .go{align-self:flex-start;margin-top:2px}
+
+.tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;align-self:flex-start}
+.tabs button{font:inherit;font-size:15px;border:0;background:transparent;color:var(--muted);padding:7px 18px;border-radius:999px;cursor:pointer}
+.tabs button.on{background:var(--fg);color:var(--bg)}
+.cal{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cal .wk{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal .hd div{font-size:12px;color:var(--muted);text-align:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.cal .d{min-height:78px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:4px 3px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cal .d:nth-child(7n){border-right:0}
+.cal .n{font-size:13px;display:flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums}
+.cal .n .ok{display:inline-flex;width:16px;height:16px;border-radius:50%;background:#3d8b5a;color:#fff;font-size:11px;align-items:center;justify-content:center}
+.cal .m{font-size:10px;color:var(--muted);margin-left:auto}
+.cal .past .n{color:var(--fg)}
+.cal .fut .n{color:var(--muted)}
+.cal .today{background:color-mix(in srgb,var(--hot) 8%,transparent)}
+.cal .today .n{color:var(--hot);font-weight:700}
+.cal .c{font-size:10.5px;line-height:1.25;padding:2px 4px;border-radius:5px;background:#5c6bc0;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal .c.plan{background:transparent;color:#5c6bc0;border:1px dashed #5c6bc0}
+.cal .c.miss{background:transparent;color:var(--muted);border:1px dashed var(--line);text-decoration:line-through}
+.cal .d.tap{cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:10px 2px 0;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:18px;height:10px;border-radius:3px;background:#5c6bc0}
+.legend i.p{background:transparent;border:1px dashed #5c6bc0}
+.plist{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.pi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.pi .t{display:flex;gap:10px;align-items:baseline}
+.pi .t b{font-variant-numeric:tabular-nums}
+.pi .t span{color:#5c6bc0;font-weight:600}
+.pi p{margin:4px 0 0;font-size:13px;color:var(--muted)}
 details.all summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 2px}
 
 </style>
@@ -94,6 +124,18 @@ details.all summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px
     <h1>大熊重訓進步紀錄</h1>
     <p class="lede">最近一次訓練是 <b id="lastDate">—</b>，練了 <b id="lastParts">—</b>。</p>
   </header>
+  <nav class="tabs" id="tabs"><button data-t="log" class="on">紀錄</button><button data-t="cal">日曆</button></nav>
+  <div id="tabCal" hidden>
+    <section>
+      <h2>訓練日曆</h2>
+      <p class="sub">實心是已完成的訓練（打勾），虛線是排好的課表。點已完成的日子可以看當天的人體圖。</p>
+      <div class="cal" id="cal"></div>
+      <div class="legend"><span><i></i>已完成</span><span><i class="p"></i>計畫</span><span>✓ 有訓練紀錄</span></div>
+      <h2 style="margin-top:22px">接下來的課表</h2>
+      <div class="plist" id="plist"></div>
+    </section>
+  </div>
+  <div id="tabLog">
   <div class="cards">
     <div class="card"><div class="l">訓練天數</div><div class="v" id="days">—</div></div>
     <div class="card"><div class="l">練過的動作</div><div class="v" id="exCount">—</div></div>
@@ -129,11 +171,13 @@ details.all summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px
     </table></div>
     </details>
   </section>
+  </div>
   <footer>資料更新：<span id="updated"></span></footer>
 </div>
 <script>
 const DATA = [{"序": 3, "日期": "2026-11-13", "肌群": "胸大肌", "動作": "史密斯臥推", "重量": 13.5, "重量說明": "單邊，不含槓", "組數": 2, "次數": "10–12"}, {"序": 4, "日期": "2026-11-13", "肌群": "背（垂直拉）", "動作": "寬握滑輪下拉", "重量": 40, "重量說明": "", "組數": 3, "次數": "12"}, {"序": 6, "日期": "2026-11-13", "肌群": "二頭", "動作": "槓鈴彎舉", "重量": 18.1, "重量說明": "固定槓 13.6–18.1", "組數": 3, "次數": "12"}, {"序": 7, "日期": "2026-11-13", "肌群": "三頭", "動作": "機械式三頭下壓", "重量": 20, "重量說明": "", "組數": 3, "次數": "12–15"}, {"序": 8, "日期": "2026-11-13", "肌群": "三角肌（側）", "動作": "坐姿機械側平舉", "重量": 13.5, "重量說明": "兩邊合計", "組數": 3, "次數": "12"}, {"序": 9, "日期": "2026-11-16", "肌群": "腿（維持）", "動作": "Hammer Strength 直線腳推機", "重量": 20.4, "重量說明": "每邊掛片，不含機器阻力", "組數": 2, "次數": "12"}, {"序": 10, "日期": "2026-11-16", "肌群": "胸大肌", "動作": "史密斯臥推", "重量": 15.9, "重量說明": "單邊，不含槓", "組數": 2, "次數": "12"}, {"序": 11, "日期": "2026-11-16", "肌群": "上胸", "動作": "H1 Hammer Strength 上斜推胸機", "重量": 4.5, "重量說明": "單邊", "組數": 2, "次數": "12"}, {"序": 12, "日期": "2026-11-16", "肌群": "背（垂直拉）", "動作": "寬握滑輪下拉", "重量": 40, "重量說明": "", "組數": 2, "次數": "12"}, {"序": 13, "日期": "2026-11-16", "肌群": "核心", "動作": "平板支撐", "重量": null, "重量說明": "", "組數": 2, "次數": "30 秒"}, {"序": 14, "日期": "2026-11-16", "肌群": "二頭", "動作": "機械式二頭彎舉（Life Fitness）", "重量": 35, "重量說明": "", "組數": 2, "次數": "12"}, {"序": 15, "日期": "2026-11-16", "肌群": "三頭", "動作": "T2 Hammer Strength 三頭伸展機", "重量": 20, "重量說明": "", "組數": 2, "次數": "12"}, {"序": 16, "日期": "2026-11-16", "肌群": "三角肌（側）", "動作": "S3 Hammer Strength 側平舉機", "重量": 20, "重量說明": "", "組數": 2, "次數": "12"}, {"序": 25, "日期": "2026-11-20", "肌群": "背（垂直拉）", "動作": "B5 剪刀式下拉", "重量": null, "重量說明": "", "組數": 3, "次數": "12"}, {"序": 26, "日期": "2026-11-20", "肌群": "背（垂直拉）", "動作": "O1 高位下拉", "重量": 40.8, "重量說明": "兩邊合計", "組數": 3, "次數": "12"}, {"序": 27, "日期": "2026-11-20", "肌群": "背（垂直拉）", "動作": "O2 剪刀式下拉", "重量": 15.9, "重量說明": "單邊", "組數": 3, "次數": "12"}, {"序": 28, "日期": "2026-11-20", "肌群": "背（水平拉）", "動作": "H8 低位划船", "重量": 15.9, "重量說明": "單邊", "組數": 3, "次數": "12"}, {"序": 29, "日期": "2026-11-20", "肌群": "伸展／柔軟度", "動作": "教練帶的拉筋", "重量": null, "重量說明": "", "組數": null, "次數": ""}, {"序": 30, "日期": "2026-11-23", "肌群": "胸大肌", "動作": "史密斯臥推", "重量": 15.9, "重量說明": "單邊，不含槓", "組數": 2, "次數": "12"}, {"序": 31, "日期": "2026-11-23", "肌群": "上胸", "動作": "H1 Hammer Strength 上斜推胸機", "重量": 4.5, "重量說明": "單邊", "組數": 2, "次數": "12"}, {"序": 32, "日期": "2026-11-23", "肌群": "下胸", "動作": "H4 Hammer Strength 下斜推胸機", "重量": 11.3, "重量說明": "單邊", "組數": 2, "次數": "13"}, {"序": 33, "日期": "2026-11-23", "肌群": "胸大肌", "動作": "Matrix 胸部推舉機", "重量": 36, "重量說明": "", "組數": 2, "次數": "12"}, {"序": 34, "日期": "2026-11-23", "肌群": "三頭", "動作": "繩索下壓（直槓）", "重量": 13, "重量說明": "", "組數": 1, "次數": "12"}, {"序": 35, "日期": "2026-11-23", "肌群": "三頭", "動作": "繩索下壓（直槓）", "重量": 16.5, "重量說明": "", "組數": 1, "次數": "12"}, {"序": 36, "日期": "2026-11-23", "肌群": "三頭", "動作": "繩索下壓（直槓）", "重量": 16.5, "重量說明": "遞減組 16.5→6", "組數": 1, "次數": "力竭"}, {"序": 43, "日期": "2026-11-26", "肌群": "髖關節", "動作": "90/90 髖關節訓練", "重量": null, "重量說明": "", "組數": null, "次數": ""}, {"序": 44, "日期": "2026-11-27", "肌群": "背（垂直拉）", "動作": "O1 高位下拉", "重量": 54.4, "重量說明": "兩邊合計", "組數": 3, "次數": "12"}, {"序": 45, "日期": "2026-11-27", "肌群": "背（垂直拉）", "動作": "O2 剪刀式下拉", "重量": 20.4, "重量說明": "單邊", "組數": 3, "次數": "12"}, {"序": 46, "日期": "2026-11-27", "肌群": "背（水平拉）", "動作": "H8 低位划船", "重量": 22.6, "重量說明": "單邊", "組數": 3, "次數": "12"}, {"序": 47, "日期": "2026-11-27", "肌群": "核心", "動作": "H12 Hammer Strength 腹斜卷腹機", "重量": 0, "重量說明": "不掛片", "組數": 3, "次數": "12"}, {"序": 48, "日期": "2026-11-27", "肌群": "二頭", "動作": "B12 Hammer Strength 二頭彎舉機", "重量": 39, "重量說明": "遞增組頂組", "組數": 1, "次數": "6–10"}, {"序": 49, "日期": "2026-11-27", "肌群": "二頭", "動作": "B12 Hammer Strength 二頭彎舉機", "重量": 39, "重量說明": "遞減組", "組數": 1, "次數": "力竭"}, {"序": 50, "日期": "2026-11-30", "肌群": "胸大肌", "動作": "機械推胸（Chest Press）", "重量": 35, "重量說明": "", "組數": 1, "次數": "12"}, {"序": 51, "日期": "2026-11-30", "肌群": "胸大肌", "動作": "機械推胸（Chest Press）", "重量": 42.5, "重量說明": "", "組數": 1, "次數": "10"}, {"序": 52, "日期": "2026-11-30", "肌群": "胸大肌", "動作": "機械推胸（Chest Press）", "重量": 50, "重量說明": "", "組數": 1, "次數": "6（力竭）"}, {"序": 53, "日期": "2026-11-30", "肌群": "上胸", "動作": "H1 Hammer Strength 上斜推胸機", "重量": 4.5, "重量說明": "單邊，熱身", "組數": 1, "次數": "12"}, {"序": 54, "日期": "2026-11-30", "肌群": "上胸", "動作": "H1 Hammer Strength 上斜推胸機", "重量": 11.3, "重量說明": "單邊", "組數": 1, "次數": "12"}, {"序": 55, "日期": "2026-11-30", "肌群": "上胸", "動作": "H1 Hammer Strength 上斜推胸機", "重量": 15.8, "重量說明": "單邊", "組數": 1, "次數": "6"}, {"序": 56, "日期": "2026-11-30", "肌群": "下胸", "動作": "H3 Hammer Strength 坐姿撐體機", "重量": 45.2, "重量說明": "合計", "組數": 1, "次數": "12"}, {"序": 57, "日期": "2026-11-30", "肌群": "下胸", "動作": "H3 Hammer Strength 坐姿撐體機", "重量": 45.2, "重量說明": "合計", "組數": 1, "次數": "12"}, {"序": 58, "日期": "2026-11-30", "肌群": "下胸", "動作": "H3 Hammer Strength 坐姿撐體機", "重量": 54.2, "重量說明": "合計", "組數": 1, "次數": "8"}, {"序": 59, "日期": "2026-11-30", "肌群": "三頭", "動作": "T2 Hammer Strength 三頭伸展機", "重量": 20, "重量說明": "熱身", "組數": 1, "次數": "12"}, {"序": 60, "日期": "2026-11-30", "肌群": "三頭", "動作": "T2 Hammer Strength 三頭伸展機", "重量": 25, "重量說明": "", "組數": 1, "次數": "12"}, {"序": 61, "日期": "2026-11-30", "肌群": "三頭", "動作": "T2 Hammer Strength 三頭伸展機", "重量": 30, "重量說明": "", "組數": 1, "次數": "12"}, {"序": 62, "日期": "2026-11-30", "肌群": "三頭", "動作": "T2 Hammer Strength 三頭伸展機", "重量": 37, "重量說明": "", "組數": 1, "次數": "6"}, {"序": 63, "日期": "2026-11-30", "肌群": "三頭", "動作": "Life Fitness 三頭下壓機", "重量": 50, "重量說明": "", "組數": 1, "次數": "12"}, {"序": 64, "日期": "2026-11-30", "肌群": "三頭", "動作": "Life Fitness 三頭下壓機", "重量": 60, "重量說明": "", "組數": 1, "次數": "10"}, {"序": 65, "日期": "2026-11-30", "肌群": "三頭", "動作": "Life Fitness 三頭下壓機", "重量": 60, "重量說明": "", "組數": 1, "次數": "9"}, {"序": 66, "日期": "2026-11-30", "肌群": "三頭", "動作": "滑輪繩索三頭下壓（繩索）", "重量": 9.5, "重量說明": "雙滑輪，有倍率", "組數": 1, "次數": "7"}, {"序": 67, "日期": "2026-11-30", "肌群": "三頭", "動作": "滑輪繩索三頭下壓（繩索）", "重量": 6, "重量說明": "雙滑輪，有倍率", "組數": 1, "次數": "14"}, {"序": 68, "日期": "2026-11-30", "肌群": "腹肌", "動作": "H12 Hammer Strength 腹斜卷腹機", "重量": 0, "重量說明": "不掛片", "組數": 1, "次數": "13"}, {"序": 69, "日期": "2026-11-30", "肌群": "腹肌", "動作": "H12 Hammer Strength 腹斜卷腹機", "重量": 0, "重量說明": "不掛片", "組數": 1, "次數": "7"}, {"序": 70, "日期": "2026-12-02", "肌群": "有氧熱身", "動作": "Matrix 跑步機坡度快走", "重量": null, "重量說明": "時速 4.1、坡度 3%", "組數": 1, "次數": "17:58"}, {"序": 71, "日期": "2026-12-02", "肌群": "背（水平拉）", "動作": "Panatta 圓軌划船機", "重量": 50, "重量說明": "", "組數": 3, "次數": "10"}, {"序": 72, "日期": "2026-12-02", "肌群": "背（垂直拉）", "動作": "寬握滑輪下拉", "重量": 40, "重量說明": "", "組數": 3, "次數": "10"}, {"序": 73, "日期": "2026-12-02", "肌群": "背（水平拉）", "動作": "Matrix 坐姿划船機（單手）", "重量": 45, "重量說明": "單手", "組數": 3, "次數": "左右各 10"}, {"序": 74, "日期": "2026-12-02", "肌群": "二頭", "動作": "槓鈴彎舉", "重量": 13.6, "重量說明": "固定槓 30 lb 直槓", "組數": 1, "次數": "12"}, {"序": 75, "日期": "2026-12-02", "肌群": "二頭", "動作": "槓鈴彎舉", "重量": 18.1, "重量說明": "固定槓 40 lb EZ 彎槓", "組數": 1, "次數": "10"}, {"序": 76, "日期": "2026-12-02", "肌群": "二頭", "動作": "槓鈴彎舉", "重量": 18.1, "重量說明": "固定槓 40 lb EZ 彎槓", "組數": 1, "次數": "10"}, {"序": 77, "日期": "2026-12-04", "肌群": "腿（維持）", "動作": "Hammer Strength 直線腳推機", "重量": 40.8, "重量說明": "每邊掛片，不含機器阻力", "組數": 3, "次數": "12（力竭）"}, {"序": 78, "日期": "2026-12-04", "肌群": "腿（維持）", "動作": "Life Fitness 腿伸展機", "重量": 42.5, "重量說明": "", "組數": 2, "次數": "12"}, {"序": 79, "日期": "2026-12-04", "肌群": "三角肌（側）", "動作": "Life Fitness 側平舉機", "重量": 27.5, "重量說明": "", "組數": 2, "次數": "12"}];
-const UPDATED = "2026-12-04";
+const UPDATED = "2026-12-05";
+const PLAN = [{"date": "2026-12-07", "label": "胸＋三頭", "note": "機械推胸、上斜推胸、撐體機；三頭伸展＋下壓"}, {"date": "2026-12-09", "label": "背＋二頭", "note": "划船、下拉、單手划船；彎舉；加反向飛鳥練後三角"}, {"date": "2026-12-11", "label": "肩＋腿", "note": "側平舉、反向飛鳥、繩索面拉為主；腳推、腿後勾維持量；捲腹"}, {"date": "2026-12-14", "label": "胸＋三頭", "note": "開始加夾胸（蝴蝶機）；其餘同上週，目標每組做到 12 下再加重"}, {"date": "2026-12-16", "label": "背＋二頭", "note": "同上週；單手划船挑戰 110 lb；二頭 40 lb 做到 12 下"}, {"date": "2026-12-18", "label": "肩＋腿", "note": "肩為主角；腿維持，不做到力竭；核心"}];
 const num = v => (v === null || v === undefined || v === '' || !isFinite(+v)) ? null : +v;
 const fmt = v => (Math.round(v * 10) / 10).toString();
 const $ = id => document.getElementById(id);
@@ -369,6 +413,56 @@ function drawGear() {
 }
 
 drawChart(); drawLog(); drawDay(); drawGear();
+
+// ---- tabs & calendar
+const FAM_SHORT = [['胸',['胸大肌','上胸','下胸']],['背',['背（垂直拉）','背（水平拉）']],['肩',['三角肌（側）','三角肌（後）','肩膀保養']],['二頭',['二頭']],['三頭',['三頭']],['腿',['腿（維持）','腿後側','臀部','臀中肌']],['核心',['核心','腹肌']],['伸展',['伸展／柔軟度','髖關節']]];
+function dayLabel(ds) {
+  const gs = new Set(DATA.filter(r => r['日期'] === ds).map(r => r['肌群']));
+  return FAM_SHORT.filter(([, l]) => l.some(g => gs.has(g))).map(([n]) => n);
+}
+function showTab(t) {
+  $('tabLog').hidden = t !== 'log'; $('tabCal').hidden = t !== 'cal';
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  if (t === 'log') drawChart();
+  history.replaceState(null, '', t === 'cal' ? '#cal' : '#');
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
+const iso = d => d.toISOString().slice(0, 10);
+function drawCal() {
+  const box = $('cal'); box.replaceChildren();
+  const hd = el('div', {class: 'wk hd'}); for (const w of ['一','二','三','四','五','六','日']) hd.append(el('div', {}, w)); box.append(hd);
+  const all = [...dates, ...PLAN.map(p => p.date)].sort();
+  if (!all.length) return;
+  const first = new Date(all[0] + 'T00:00:00Z'), lastD = new Date(all[all.length - 1] + 'T00:00:00Z');
+  const start = new Date(first); start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+  const end = new Date(lastD); end.setUTCDate(end.getUTCDate() + (6 - (end.getUTCDay() + 6) % 7));
+  const now = new Date(); const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const planMap = new Map(PLAN.map(p => [p.date, p]));
+  let wk = null;
+  for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
+    if ((d.getUTCDay() + 6) % 7 === 0) { wk = el('div', {class: 'wk'}); box.append(wk); }
+    const ds = iso(d); const trained = dates.includes(ds); const plan = planMap.get(ds);
+    const cell = el('div', {class: 'd ' + (ds < today ? 'past' : ds === today ? 'today' : 'fut') + (trained ? ' tap' : '')});
+    const n = el('div', {class: 'n'}, String(d.getUTCDate()));
+    if (trained) n.append(el('span', {class: 'ok'}, '✓'));
+    if (d.getUTCDate() === 1 || ds === iso(start)) n.append(el('span', {class: 'm'}, (d.getUTCMonth() + 1) + '月'));
+    cell.append(n);
+    if (trained) for (const f of dayLabel(ds)) cell.append(el('div', {class: 'c'}, f));
+    else if (plan) for (const f of plan.label.split('＋')) cell.append(el('div', {class: 'c ' + (ds < today ? 'miss' : 'plan')}, f));
+    if (trained) cell.onclick = () => { showTab('log'); curDate = ds; curRegion = null; drawDay(); $('daySec').scrollIntoView({behavior: 'smooth'}); };
+    wk.append(cell);
+  }
+  const pl = $('plist'); pl.replaceChildren();
+  const WDN = ['日','一','二','三','四','五','六'];
+  for (const p of PLAN.filter(p => p.date >= today)) {
+    const it = el('div', {class: 'pi'}); const t = el('div', {class: 't'});
+    t.append(el('b', {}, p.date.slice(5).replace('-', '/') + '（' + WDN[new Date(p.date + 'T00:00:00Z').getUTCDay()] + '）'), el('span', {}, p.label));
+    it.append(t); if (p.note) it.append(el('p', {}, p.note)); pl.append(it);
+  }
+}
+drawCal();
+if (location.hash === '#cal') showTab('cal');
+
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawChart, 150); });
 </script>
 </body>
