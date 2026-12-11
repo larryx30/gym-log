@@ -253,7 +253,7 @@ function drawChart() {
 }
 
 const REGIONS = {chestU:'上胸', chestL:'下胸', delt:'三角肌', biceps:'二頭', abs:'腹肌／核心', quads:'大腿前側', upperback:'上背', reardelt:'後三角', lats:'背闊肌', triceps:'三頭', glutes:'臀部', hams:'腿後側'};
-const MAP = {'胸大肌':['chestU','chestL'], '上胸':['chestU'], '下胸':['chestL'], '背（垂直拉）':['lats'], '背（水平拉）':['upperback'], '二頭':['biceps'], '三頭':['triceps'], '三角肌（側）':['delt'], '三角肌（後）':['reardelt'], '肩膀保養':['reardelt'], '腿（維持）':['quads','glutes'], '腿後側':['hams'], '臀部':['glutes'], '臀中肌':['glutes'], '核心':['abs'], '腹肌':['abs']};
+const MAP = {'胸大肌':['chestU','chestL'], '上胸':['chestU'], '下胸':['chestL'], '背（垂直拉）':['lats'], '背（水平拉）':['upperback'], '二頭':['biceps'], '三頭':['triceps'], '三角肌（側）':['delt'], '三角肌（後）':['reardelt'], '肩膀保養':['reardelt'], '腿（維持）':['quads','glutes'], '腿後側':['hams'], '臀部':['glutes'], '大腿內側':['quads'], '臀中肌':['glutes'], '核心':['abs'], '腹肌':['abs']};
 const ORDER = ['chestU','chestL','delt','reardelt','upperback','lats','biceps','triceps','abs','glutes','quads','hams'];
 const WD = ['日','一','二','三','四','五','六'];
 let curDate = last, curRegion = null;
@@ -355,7 +355,7 @@ function drawLog() {
 }
 
 
-const FAMILY = [['胸', ['胸大肌','上胸','下胸']], ['背', ['背（垂直拉）','背（水平拉）']], ['肩', ['三角肌（側）','三角肌（後）','肩膀保養']], ['二頭', ['二頭']], ['三頭', ['三頭']], ['腹／核心', ['腹肌','核心']], ['腿／臀', ['腿（維持）','腿後側','臀部','臀中肌']]];
+const FAMILY = [['胸', ['胸大肌','上胸','下胸']], ['背', ['背（垂直拉）','背（水平拉）']], ['肩', ['三角肌（側）','三角肌（後）','肩膀保養']], ['二頭', ['二頭']], ['三頭', ['三頭']], ['腹／核心', ['腹肌','核心']], ['腿／臀', ['腿（維持）','腿後側','臀部','臀中肌','大腿內側','髖關節']]];
 const repsNum = s => { const m = String(s || '').match(/\d+/g); return m ? Math.max(...m.map(Number)) : null; };
 function gearList(groups) {
   const byEx = new Map();
@@ -415,7 +415,7 @@ function drawGear() {
 drawChart(); drawLog(); drawDay(); drawGear();
 
 // ---- tabs & calendar
-const FAM_SHORT = [['胸',['胸大肌','上胸','下胸']],['背',['背（垂直拉）','背（水平拉）']],['肩',['三角肌（側）','三角肌（後）','肩膀保養']],['二頭',['二頭']],['三頭',['三頭']],['腿',['腿（維持）','腿後側','臀部','臀中肌']],['核心',['核心','腹肌']],['伸展',['伸展／柔軟度','髖關節']]];
+const FAM_SHORT = [['胸',['胸大肌','上胸','下胸']],['背',['背（垂直拉）','背（水平拉）']],['肩',['三角肌（側）','三角肌（後）','肩膀保養']],['二頭',['二頭']],['三頭',['三頭']],['腿',['腿（維持）','腿後側','臀部','臀中肌','大腿內側']],['核心',['核心','腹肌']],['伸展',['伸展／柔軟度','髖關節']]];
 function dayLabel(ds) {
   const gs = new Set(DATA.filter(r => r['日期'] === ds).map(r => r['肌群']));
   return FAM_SHORT.filter(([, l]) => l.some(g => gs.has(g))).map(([n]) => n);
