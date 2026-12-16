@@ -20,6 +20,7 @@ h1{font-family:Georgia,"Noto Serif TC",serif;font-weight:400;font-size:28px;marg
 h2{font-size:18px;font-weight:600;margin:0 0 4px}
 .sub{font-size:13px;color:var(--muted);margin:0 0 10px}
 select{font:inherit;font-size:15px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg);max-width:100%;margin-bottom:10px}
+.sels{display:flex;gap:8px;flex-wrap:wrap}.sels #grpSel{flex:0 0 auto}.sels #exSel{flex:1 1 220px;min-width:0}
 .chart{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px}
 .chart svg{display:block;width:100%;height:auto}
 .chart text{font-size:12px;fill:var(--muted)}
@@ -144,7 +145,7 @@ details.all summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px
   <section>
     <h2>進步曲線</h2>
     <p class="sub">每次訓練中，這個動作最重的一組（kg）。單邊或合計依機器而定，請只跟同一台機器比較。</p>
-    <select id="exSel" aria-label="選擇動作"></select>
+    <div class="sels"><select id="grpSel" aria-label="選擇肌群"></select><select id="exSel" aria-label="選擇動作"></select></div>
     <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
     <p class="delta" id="delta"></p>
   </section>
@@ -204,7 +205,21 @@ const prog = [...best.values()].sort((a, b) => a.date < b.date ? -1 : 1);
 const counts = new Map(); const lastSeen = new Map();
 for (const p of prog) { counts.set(p.ex, (counts.get(p.ex) || 0) + 1); if (!lastSeen.has(p.ex) || p.date > lastSeen.get(p.ex)) lastSeen.set(p.ex, p.date); }
 const names = [...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a) || (lastSeen.get(a) < lastSeen.get(b) ? 1 : -1));
-for (const n of names) $('exSel').append(new Option(`${n}（${counts.get(n)} 次）`, n));
+const GRP = [['胸', ['胸大肌','上胸','下胸']], ['背', ['背（垂直拉）','背（水平拉）']], ['肩', ['三角肌（前）','三角肌（側）','三角肌（後）','肩膀保養']], ['二頭', ['二頭']], ['三頭', ['三頭']], ['腹／核心', ['腹肌','核心']], ['腿／臀', ['腿（維持）','腿後側','臀部','臀中肌','大腿內側','髖關節']]];
+const exGrp = new Map();
+for (const r of DATA) { const f = GRP.find(g => g[1].includes(r['肌群'])); exGrp.set(r['動作'], f ? f[0] : '其他'); }
+const grpNames = GRP.map(g => g[0]).filter(g => names.some(n => exGrp.get(n) === g));
+if (names.some(n => exGrp.get(n) === '其他')) grpNames.push('其他');
+$('grpSel').append(new Option('全部肌群', ''));
+for (const g of grpNames) $('grpSel').append(new Option(`${g}（${names.filter(n => exGrp.get(n) === g).length}）`, g));
+function fillEx(keep) {
+  const g = $('grpSel').value, sel = $('exSel'); sel.innerHTML = '';
+  for (const n of names) if (!g || exGrp.get(n) === g) sel.append(new Option(`${n}（${counts.get(n)} 次）`, n));
+  if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
+}
+function selectEx(ex) { $('grpSel').value = exGrp.get(ex) || ''; fillEx(ex); drawChart(); }
+fillEx();
+$('grpSel').onchange = () => { fillEx(); drawChart(); };
 $('exSel').onchange = drawChart;
 
 function drawChart() {
@@ -321,7 +336,7 @@ function drawPanel(rows) {
     }
     if (counts.has(ex)) {
       const go = el('button', {class: 'go', type: 'button'}, '看進步曲線 ↑');
-      go.onclick = () => { $('exSel').value = ex; drawChart(); document.getElementById('chart').scrollIntoView({behavior: 'smooth', block: 'center'}); };
+      go.onclick = () => { selectEx(ex); document.getElementById('chart').scrollIntoView({behavior: 'smooth', block: 'center'}); };
       sets.append(go);
     }
     card.append(head, sets);
@@ -407,7 +422,7 @@ function drawGear() {
       else nx.append(document.createTextNode('下次：照上次重量開始'));
       c.append(nx);
     }
-    if (counts.has(g.ex)) { const go = el('button', {class: 'go', type: 'button'}, '看進步曲線 ↑'); go.onclick = () => { $('exSel').value = g.ex; drawChart(); $('chart').scrollIntoView({behavior: 'smooth', block: 'center'}); }; c.append(go); }
+    if (counts.has(g.ex)) { const go = el('button', {class: 'go', type: 'button'}, '看進步曲線 ↑'); go.onclick = () => { selectEx(g.ex); $('chart').scrollIntoView({behavior: 'smooth', block: 'center'}); }; c.append(go); }
     box.append(c);
   }
 }
