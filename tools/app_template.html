@@ -9,6 +9,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="大熊重訓">
 <title>大熊重訓</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <style>
 :root{--bg:#111214;--card:#1b1c1f;--card2:#24262a;--fg:#f2f2f2;--mut:#8c8f96;--line:#2e3035;--acc:#3b82f6;--acc2:#22c55e;--warn:#f59e0b;--h0:#2a2c31;--h1:#1e3a5f;--h2:#1d5fa8;--h3:#3b82f6;--h4:#22c55e;--skin:#1f2024;--edge:#3a3c42}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -457,6 +460,7 @@ $('finish').onclick = () => {
 };
 
 renderDay(); renderMuscle(); renderMach(); renderLog(); renderPick(); renderTodayRec();
+if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>
