@@ -83,6 +83,30 @@ main{padding:4px 14px 20px;max-width:560px;margin:0 auto}
 .hist .hd{display:flex;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
 .hist .hd:first-child{border-top:0}
 .hist .hd .dt{width:46px;color:var(--mut);flex:none}
+.entry .wt{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0}
+.entry .wt input{width:110px;background:none;border:0;border-bottom:2px solid var(--line);color:var(--fg);font-size:34px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;padding:2px 0}
+.entry .lbl{font-size:12px;color:var(--mut);text-align:center}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 12px}
+.steps.two{grid-template-columns:repeat(2,1fr)}
+.steps button{background:var(--card2);color:var(--fg);border:0;border-radius:12px;padding:12px 0;font-size:16px;font-weight:600}
+.opts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.opt{background:var(--card2);color:var(--mut);border:0;border-radius:999px;padding:7px 12px;font-size:13px}
+.opt.on{background:rgba(59,130,246,.2);color:var(--acc)}
+.primary{width:100%;background:var(--acc);color:#fff;border:0;border-radius:14px;padding:15px;font-size:17px;font-weight:700}
+.primary.green{background:var(--acc2)}
+.ghost{background:var(--card2);color:var(--fg);border:0;border-radius:12px;padding:10px 14px;font-size:14px}
+.pick{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.pick:first-child{border-top:0}
+.srow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.srow .n{width:22px;color:var(--mut);font-size:12px}
+.srow .v{flex:1;font-size:16px}
+.srow button{background:none;border:0;color:var(--mut);font-size:18px;padding:4px 8px}
+.srow button.del.arm{color:#ef4444;font-size:13px;font-weight:700}
+.srow.edit{background:rgba(59,130,246,.12);border-radius:8px}
+.warn{background:rgba(245,158,11,.15);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.hint{font-size:12px;color:var(--mut);margin:4px 0 0}
+textarea.out{width:100%;height:180px;background:var(--card2);color:var(--fg);border:0;border-radius:12px;padding:10px;font-size:12px;margin-top:10px}
+select.sel{width:100%;background:var(--card2);color:var(--fg);border:0;border-radius:12px;padding:11px;font-size:15px;margin-bottom:10px}
 .empty{color:var(--mut);text-align:center;padding:30px 0}
 </style>
 </head>
@@ -90,6 +114,41 @@ main{padding:4px 14px 20px;max-width:560px;margin:0 auto}
 <header><h1 id="ttl">今天</h1><span class="sub">更新 /*UPDATED*/</span></header>
 <main>
 
+<section class="tab" id="t-rec">
+  <div id="pendWarn"></div>
+  <div class="card" id="pickCard">
+    <input class="search" id="rq" placeholder="選機台：輸入編號或名稱，例如 B8" autocomplete="off">
+    <div id="rList"></div>
+    <button class="ghost" id="newMach" style="width:100%;margin-top:8px">＋ 新增機台</button>
+    <div id="newBox" style="display:none;margin-top:10px">
+      <input class="search" id="nmName" placeholder="名稱，例如：T4 繩索下壓">
+      <select class="sel" id="nmGrp"></select>
+      <button class="primary" id="nmOk">加入</button>
+    </div>
+  </div>
+  <div class="card entry" id="edCard" style="display:none">
+    <div class="row"><span class="code" id="edCode"></span><b id="edName" style="flex:1"></b><button class="ghost" id="edChange">換機台</button></div>
+    <div class="hint" id="edLast"></div>
+    <div class="lbl" style="margin-top:12px">重量 kg</div>
+    <div class="wt"><input id="wIn" type="number" inputmode="decimal" step="0.5"></div>
+    <div class="steps"><button data-w="-5">−5</button><button data-w="-2.5">−2.5</button><button data-w="2.5">+2.5</button><button data-w="5">+5</button></div>
+    <div class="lbl">次數</div>
+    <div class="wt"><input id="rIn" type="number" inputmode="numeric" step="1"></div>
+    <div class="steps two"><button data-r="-1">−1</button><button data-r="1">+1</button></div>
+    <div class="opts" id="opts">
+      <button class="opt" data-o="warm">熱身</button>
+      <button class="opt" data-o="fail">力竭</button>
+      <button class="opt" data-o="spot">有人輔助</button>
+      <button class="opt" data-o="side">單邊</button>
+      <button class="opt" data-o="sum">兩邊合計</button>
+    </div>
+    <button class="primary" id="addSet">＋ 新增一組</button>
+    <div id="mySets" style="margin-top:12px"></div>
+  </div>
+  <div class="card" id="todayRec"></div>
+  <button class="primary green" id="finish" style="margin-bottom:12px">訓練結束・送給 Claude</button>
+  <div id="outBox"></div>
+</section>
 <section class="tab on" id="t-today">
   <div class="nav"><button id="prev">‹ 前一次</button><span id="dLbl" class="mut sm"></span><button id="next">下一次 ›</button></div>
   <div class="card">
@@ -131,9 +190,10 @@ main{padding:4px 14px 20px;max-width:560px;margin:0 auto}
 
 <nav class="tabbar">
   <button data-t="today" class="on"><svg viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>今天</button>
+  <button data-t="rec"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>記錄</button>
   <button data-t="muscle"><svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M12 7v7M8 9l4 2 4-2M9 21l3-7 3 7"/></svg>肌群</button>
   <button data-t="mach"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>機台</button>
-  <button data-t="log"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>紀錄</button>
+  <button data-t="log"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>歷史</button>
 </nav>
 
 <script>
@@ -152,18 +212,33 @@ const fmtD = ds => { const d = new Date(ds + 'T00:00:00'); return `${d.getMonth(
 const GRP = [['胸',['胸大肌','上胸','下胸']],['背',['背（垂直拉）','背（水平拉）']],['肩',['三角肌（前）','三角肌（側）','三角肌（後）','肩膀保養']],['二頭',['二頭']],['三頭',['三頭']],['腹／核心',['腹肌','核心']],['腿／臀',['腿（維持）','腿後側','臀部','臀中肌','大腿內側','髖關節']]];
 const fam = g => (GRP.find(x => x[1].includes(g)) || ['其他'])[0];
 const MAP = {'胸大肌':['chestU','chestL'],'上胸':['chestU'],'下胸':['chestL'],'背（垂直拉）':['lats'],'背（水平拉）':['upperback'],'二頭':['biceps'],'三頭':['triceps'],'三角肌（側）':['delt'],'三角肌（前）':['delt'],'三角肌（後）':['reardelt'],'肩膀保養':['reardelt'],'腿（維持）':['quads','glutes'],'腿後側':['hams'],'臀部':['glutes'],'大腿內側':['quads'],'臀中肌':['glutes'],'核心':['abs'],'腹肌':['abs']};
-const TRAIN = DATA.filter(r => MAP[r['肌群']]);
-const dates = [...new Set(TRAIN.map(r => r['日期']))].sort();
+// ---- 手機暫存（訓練中輸入的紀錄）
+const LS = 'bear_gym_local_v1';
+let LOCAL = {}; // {date: {sets:[{id,ex,g,w,r,o:[]}], sent:false}}
+try { LOCAL = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { LOCAL = {}; }
+function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(LOCAL)); } catch (e) {} }
+const OPT = {warm:'熱身', fail:'力竭', spot:'有人輔助', side:'單邊', sum:'兩邊合計'};
+const toRow = (ds, x) => ({'日期': ds, '肌群': x.g, '動作': x.ex, '重量': x.w, '重量說明': x.o.filter(k => k==='warm'||k==='side'||k==='sum').map(k => OPT[k]).join('，'), '組數': 1, '次數': String(x.r) + (x.o.includes('fail') ? '（力竭）' : '') + (x.o.includes('spot') ? '（輔助）' : ''), local: true});
+const dataDates = new Set(DATA.map(r => r['日期']));
 
-// PR: 該動作當天最重 > 之前所有紀錄最重
-const prSet = new Set();
-{ const best = new Map();
+let TRAIN = [], dates = [], prSet = new Set(), EXS = [];
+function rebuild() {
+  const loc = [];
+  for (const [ds, o] of Object.entries(LOCAL)) if (!dataDates.has(ds)) for (const x of o.sets) loc.push(toRow(ds, x));
+  TRAIN = DATA.concat(loc).filter(r => MAP[r['肌群']]);
+  dates = [...new Set(TRAIN.map(r => r['日期']))].sort();
+  prSet = new Set(); const best = new Map();
   for (const ds of dates) {
-    const day = TRAIN.filter(r => r['日期'] === ds);
     const mx = new Map();
-    for (const r of day) { const w = W(r); if (w == null) continue; mx.set(r['動作'], Math.max(mx.get(r['動作']) ?? -1, w)); }
+    for (const r of TRAIN) { if (r['日期'] !== ds) continue; const w = W(r); if (w == null) continue; mx.set(r['動作'], Math.max(mx.get(r['動作']) ?? -1, w)); }
     for (const [ex, w] of mx) { if (best.has(ex) && w > best.get(ex)) prSet.add(ds + '|' + ex + '|' + w); best.set(ex, Math.max(best.get(ex) ?? -1, w)); }
-  } }
+  }
+  const m = new Map();
+  for (const r of TRAIN) { const ex = r['動作']; if (!m.has(ex)) m.set(ex, {ex, g: fam(r['肌群']), mg: r['肌群'], rows: []}); m.get(ex).rows.push(r); }
+  for (const o of m.values()) { o.last = o.rows.reduce((a,r) => r['日期'] > a ? r['日期'] : a, ''); o.max = Math.max(...o.rows.map(r => W(r) ?? 0)); o.lastMax = Math.max(...o.rows.filter(r => r['日期'] === o.last).map(r => W(r) ?? 0)); }
+  EXS = [...m.values()];
+}
+rebuild();
 
 // ---- 今天
 let di = dates.length - 1;
@@ -203,7 +278,7 @@ $('rng').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; r
 function renderMuscle() {
   const end = new Date(); end.setHours(0,0,0,0);
   const start = new Date(end); start.setDate(end.getDate() - rng + 1);
-  const s0 = start.toISOString().slice(0,10);
+  const s0 = start.toLocaleDateString('sv');
   const rows = TRAIN.filter(r => new Date(r['日期']+'T00:00:00') >= start);
   const reg = {}, fg = {};
   for (const r of rows) { for (const k of MAP[r['肌群']]) reg[k] = (reg[k]||0) + S(r); const f = fam(r['肌群']); fg[f] = (fg[f]||0) + S(r); }
@@ -216,10 +291,6 @@ function renderMuscle() {
 }
 
 // ---- 機台
-const EXS = (() => { const m = new Map();
-  for (const r of TRAIN) { const ex = r['動作']; if (!m.has(ex)) m.set(ex, {ex, g: fam(r['肌群']), rows: []}); m.get(ex).rows.push(r); }
-  for (const o of m.values()) { o.last = o.rows.reduce((a,r) => r['日期'] > a ? r['日期'] : a, ''); o.max = Math.max(...o.rows.map(r => W(r) ?? 0)); o.lastMax = Math.max(...o.rows.filter(r => r['日期'] === o.last).map(r => W(r) ?? 0)); }
-  return [...m.values()]; })();
 function renderMach() {
   const q = $('q').value.trim().toLowerCase();
   let h = '';
@@ -273,11 +344,111 @@ function renderLog() {
 $('lList').onclick = e => { const x = e.target.closest('.day'); if (!x) return; di = dates.indexOf(x.dataset.d); renderDay(); go('today'); };
 
 // ---- 分頁
-const TT = {today:'今天', muscle:'肌群分析', mach:'機台', log:'訓練紀錄'};
-function go(t) { document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + t)); document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $('ttl').textContent = TT[t]; scrollTo(0,0); }
+const TT = {rec:'記錄訓練', today:'今天', muscle:'肌群分析', mach:'機台', log:'訓練紀錄'};
+function go(t) { document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + t)); document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $('ttl').textContent = TT[t]; if (t === 'rec') renderPick(); scrollTo(0,0); }
 document.querySelector('.tabbar').onclick = e => { const b = e.target.closest('button'); if (b) go(b.dataset.t); };
 
-renderDay(); renderMuscle(); renderMach(); renderLog();
+// ---- 記錄訓練
+const TODAY = new Date().toLocaleDateString('sv');
+for (const ds of Object.keys(LOCAL)) if (dataDates.has(ds) && LOCAL[ds].sent) delete LOCAL[ds];
+saveLocal();
+let cur = null, editId = null, armId = null; const opts = new Set();
+const sess = () => (LOCAL[TODAY] ||= {sets: [], sent: false});
+$('nmGrp').innerHTML = Object.keys(MAP).map(g => `<option>${g}</option>`).join('');
+function lastOf(ex) {
+  const loc = (LOCAL[TODAY]?.sets || []).filter(x => x.ex === ex);
+  const o = EXS.find(e => e.ex === ex && !(e.last === TODAY && !dataDates.has(TODAY)) ) || EXS.find(e => e.ex === ex);
+  let txt = '', w = null, r = null, unit = '';
+  const hist = o ? o.rows.filter(rr => !rr.local) : [];
+  if (hist.length) {
+    const ld = hist.reduce((a, rr) => rr['日期'] > a ? rr['日期'] : a, '');
+    const rs = hist.filter(rr => rr['日期'] === ld);
+    const main = rs.filter(rr => !/熱身/.test(rr['重量說明'] || ''));
+    const pk = (main.length ? main : rs)[0]; w = W(pk); r = R(pk);
+    unit = /單邊/.test(rs.map(x => x['重量說明']).join()) ? 'side' : /合計/.test(rs.map(x => x['重量說明']).join()) ? 'sum' : '';
+    txt = `上次 ${fmtD(ld)}：` + rs.map(x => `${W(x)}×${x['次數']}${S(x)>1?'×'+S(x):''}`).join('、');
+  } else txt = '第一次記這台';
+  if (loc.length) { const x = loc[loc.length - 1]; w = x.w; r = x.r; }
+  return {w, r, txt, unit};
+}
+function renderPick() {
+  const q = $('rq').value.trim().toLowerCase();
+  let list = EXS.slice().sort((a, b) => b.last.localeCompare(a.last));
+  list = q ? list.filter(o => o.ex.toLowerCase().includes(q)) : list.slice(0, 8);
+  $('rList').innerHTML = (q ? '' : '<div class="mut sm" style="margin-bottom:4px">最近用過</div>') + (list.map(o => { const c = code(o.ex);
+    return `<div class="pick" data-ex="${esc(o.ex)}"><span class="code${c?'':' none'}">${c||'—'}</span><div style="flex:1;min-width:0;font-size:14px">${esc(short(o.ex))}<div class="mut sm">${o.g}・上次 ${fmtD(o.last)}</div></div><b>${o.lastMax||''}</b></div>`; }).join('') || '<div class="empty">找不到，可以按下面新增機台</div>');
+}
+function selectEx(ex, mg) {
+  const o = EXS.find(e => e.ex === ex);
+  cur = {ex, mg: mg || (o && o.mg)}; editId = null; armId = null; opts.clear();
+  const L = lastOf(ex); if (L.unit) opts.add(L.unit);
+  $('wIn').value = L.w ?? 20; $('rIn').value = L.r ?? 12;
+  const c = code(ex); $('edCode').textContent = c || '—'; $('edCode').className = 'code' + (c ? '' : ' none');
+  $('edName').textContent = short(ex); $('edLast').textContent = L.txt;
+  $('pickCard').style.display = 'none'; $('edCard').style.display = '';
+  renderOpts(); renderMySets(); scrollTo(0, 0);
+}
+function renderOpts() { [...$('opts').children].forEach(b => b.classList.toggle('on', opts.has(b.dataset.o))); $('addSet').textContent = editId ? '✓ 更新這一組' : '＋ 新增一組'; }
+const setTxt = x => `${x.w} kg × ${x.r}` + x.o.map(k => `<span class="mut sm"> ${OPT[k]}</span>`).join('');
+function renderMySets() {
+  if (!cur) return;
+  const arr = (LOCAL[TODAY]?.sets || []).filter(x => x.ex === cur.ex);
+  $('mySets').innerHTML = arr.length ? '<div class="mut sm">今天這台</div>' + arr.map((x, i) => `<div class="srow${x.id===editId?' edit':''}" data-id="${x.id}"><span class="n">${i+1}</span><span class="v">${setTxt(x)}</span><button class="ed">✎</button><button class="del${x.id===armId?' arm':''}">${x.id===armId?'確定刪除':'🗑'}</button></div>`).join('') : '';
+}
+function renderTodayRec() {
+  const s = LOCAL[TODAY]?.sets || [];
+  const by = new Map(); for (const x of s) { if (!by.has(x.ex)) by.set(x.ex, []); by.get(x.ex).push(x); }
+  $('todayRec').innerHTML = `<div class="row"><b>今天 ${fmtD(TODAY)}</b><span class="mut sm" style="margin-left:auto">${s.length} 組</span></div>` + ([...by].map(([ex, xs]) => { const c = code(ex);
+    return `<div class="ex" data-ex="${esc(ex)}"><h3><span class="code${c?'':' none'}">${c||'—'}</span>${esc(short(ex))}</h3><div class="sets">${xs.map(x => `<span class="set">${x.o.includes('warm')?'<span class="mut">熱 </span>':''}${x.w}×${x.r}</span>`).join('')}</div></div>`; }).join('') || '<div class="empty">還沒有記錄，先在上面選機台</div>');
+  const pend = Object.entries(LOCAL).filter(([d, o]) => o.sets.length && !o.sent).map(([d]) => d).sort();
+  const old = pend.filter(d => d !== TODAY);
+  $('pendWarn').innerHTML = old.length ? `<div class="warn">還有 ${old.length} 天沒送給 Claude：${old.map(fmtD).join('、')}。按最下面「訓練結束」會一起送。</div>` : '';
+  $('finish').style.display = pend.length ? '' : 'none';
+}
+function changed() { sess().sent = false; saveLocal(); rebuild(); di = dates.length - 1; renderMySets(); renderTodayRec(); renderDay(); renderMuscle(); renderMach(); renderLog(); }
+$('rq').oninput = renderPick;
+$('rList').onclick = e => { const x = e.target.closest('.pick'); if (x) selectEx(x.dataset.ex); };
+$('todayRec').onclick = e => { const x = e.target.closest('.ex'); if (x) selectEx(x.dataset.ex); };
+$('edChange').onclick = () => { cur = null; $('edCard').style.display = 'none'; $('pickCard').style.display = ''; $('rq').value = ''; renderPick(); };
+$('newMach').onclick = () => { $('newBox').style.display = $('newBox').style.display === 'none' ? '' : 'none'; };
+$('nmOk').onclick = () => { const n = $('nmName').value.trim(); if (!n) return; selectEx(n, $('nmGrp').value); $('nmName').value = ''; $('newBox').style.display = 'none'; };
+document.querySelector('#edCard .steps:not(.two)').onclick = e => { const b = e.target.closest('button'); if (!b) return; const v = Math.max(0, Math.round(((+$('wIn').value || 0) + +b.dataset.w) * 100) / 100); $('wIn').value = v; };
+document.querySelector('#edCard .steps.two').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('rIn').value = Math.max(1, (+$('rIn').value || 0) + +b.dataset.r); };
+$('opts').onclick = e => { const b = e.target.closest('.opt'); if (!b) return; const k = b.dataset.o;
+  if (opts.has(k)) opts.delete(k); else { opts.add(k); if (k === 'side') opts.delete('sum'); if (k === 'sum') opts.delete('side'); } renderOpts(); };
+$('addSet').onclick = () => {
+  if (!cur) return; const w = +$('wIn').value, r = Math.round(+$('rIn').value);
+  if (!(w >= 0) || !(r >= 1)) { $('edLast').textContent = '重量或次數不對，請再確認'; return; }
+  const s = sess();
+  if (editId) { const x = s.sets.find(y => y.id === editId); if (x) { x.w = w; x.r = r; x.o = [...opts]; } editId = null; }
+  else s.sets.push({id: Date.now(), ex: cur.ex, g: cur.mg || '其他', w, r, o: [...opts]});
+  opts.delete('warm'); opts.delete('fail'); opts.delete('spot'); renderOpts(); changed();
+  if (navigator.vibrate) navigator.vibrate(30);
+};
+$('mySets').onclick = e => { const row = e.target.closest('.srow'); if (!row) return; const id = +row.dataset.id; const s = sess(); const x = s.sets.find(y => y.id === id); if (!x) return;
+  if (e.target.closest('.del')) { if (armId === id) { s.sets = s.sets.filter(y => y.id !== id); armId = null; if (editId === id) editId = null; renderOpts(); changed(); } else { armId = id; renderMySets(); setTimeout(() => { if (armId === id) { armId = null; renderMySets(); } }, 3000); } return; }
+  if (e.target.closest('.ed')) { editId = id; armId = null; $('wIn').value = x.w; $('rIn').value = x.r; opts.clear(); x.o.forEach(k => opts.add(k)); renderOpts(); renderMySets(); scrollTo(0, 0); }
+};
+function buildText() {
+  const pend = Object.entries(LOCAL).filter(([d, o]) => o.sets.length && !o.sent).sort();
+  let t = '【大熊重訓・訓練結束】\n';
+  for (const [d, o] of pend) {
+    t += `\n日期：${d}（共 ${o.sets.length} 組）\n動作｜肌群｜重量kg｜次數｜備註\n`;
+    for (const x of o.sets) t += `${x.ex}｜${x.g}｜${x.w}｜${x.r}｜${x.o.map(k => OPT[k]).join('、')}\n`;
+  }
+  return {t, days: pend.map(p => p[0])};
+}
+function markSent(days) { for (const d of days) if (LOCAL[d]) LOCAL[d].sent = true; saveLocal(); renderTodayRec(); }
+$('finish').onclick = () => {
+  const {t, days} = buildText();
+  $('outBox').innerHTML = `<div class="card" style="margin-top:12px"><b>送給 Claude</b><div class="hint">按「分享」選 Claude App 傳到健康專區的對話；或按「複製」再貼過去。</div><textarea class="out" readonly>${esc(t)}</textarea><div class="row" style="margin-top:8px"><button class="ghost" id="shr" style="flex:1">分享</button><button class="ghost" id="cpy" style="flex:1">複製</button><button class="ghost" id="mk" style="flex:1">我送出了</button></div><div class="hint" id="st"></div></div>`;
+  $('shr').onclick = async () => { try { await navigator.share({text: t}); markSent(days); $('st').textContent = '已標記送出'; } catch (e) { $('st').textContent = '沒有分享成功，可以改用複製'; } };
+  $('cpy').onclick = async () => { try { await navigator.clipboard.writeText(t); markSent(days); $('st').textContent = '已複製，貼給 Claude 就好'; } catch (e) { const ta = $('outBox').querySelector('textarea'); ta.select(); $('st').textContent = '請長按文字框全選後複製'; } };
+  $('mk').onclick = () => { markSent(days); $('st').textContent = '已標記送出'; };
+  $('outBox').scrollIntoView({behavior: 'smooth'});
+};
+
+renderDay(); renderMuscle(); renderMach(); renderLog(); renderPick(); renderTodayRec();
 </script>
 </body>
 </html>
