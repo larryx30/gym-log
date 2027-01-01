@@ -117,7 +117,8 @@ select.sel{width:100%;background:var(--card2);color:var(--fg);border:0;border-ra
 <section class="tab" id="t-rec">
   <div id="pendWarn"></div>
   <div class="card" id="pickCard">
-    <input class="search" id="rq" placeholder="選機台：輸入編號或名稱，例如 B8" autocomplete="off">
+    <div class="chips" id="rg" style="flex-wrap:wrap"></div>
+    <input class="search" id="rq" placeholder="或直接搜尋編號／名稱，例如 B8" autocomplete="off">
     <div id="rList"></div>
     <button class="ghost" id="newMach" style="width:100%;margin-top:8px">＋ 新增機台</button>
     <div id="newBox" style="display:none;margin-top:10px">
@@ -371,13 +372,20 @@ function lastOf(ex) {
   if (loc.length) { const x = loc[loc.length - 1]; w = x.w; r = x.r; }
   return {w, r, txt, unit};
 }
+let rgSel = '';
 function renderPick() {
+  $('rg').innerHTML = GRP.map(([g]) => `<button class="chip${g===rgSel?' on':''}" data-g="${g}">${g}</button>`).join('');
   const q = $('rq').value.trim().toLowerCase();
-  let list = EXS.slice().sort((a, b) => b.last.localeCompare(a.last));
-  list = q ? list.filter(o => o.ex.toLowerCase().includes(q)) : list.slice(0, 8);
-  $('rList').innerHTML = (q ? '' : '<div class="mut sm" style="margin-bottom:4px">最近用過</div>') + (list.map(o => { const c = code(o.ex);
-    return `<div class="pick" data-ex="${esc(o.ex)}"><span class="code${c?'':' none'}">${c||'—'}</span><div style="flex:1;min-width:0;font-size:14px">${esc(short(o.ex))}<div class="mut sm">${o.g}・上次 ${fmtD(o.last)}</div></div><b>${o.lastMax||''}</b></div>`; }).join('') || '<div class="empty">找不到，可以按下面新增機台</div>');
+  let list = EXS.slice();
+  if (q) list = list.filter(o => o.ex.toLowerCase().includes(q));
+  else if (rgSel) list = list.filter(o => o.g === rgSel);
+  else { $('rList').innerHTML = '<div class="empty">先選部位</div>'; return; }
+  list.sort((a, b) => (code(a.ex) ? 0 : 1) - (code(b.ex) ? 0 : 1) || code(a.ex).localeCompare(code(b.ex), undefined, {numeric: true}) || a.ex.localeCompare(b.ex));
+  $('rList').innerHTML = list.map(o => { const c = code(o.ex);
+    return `<div class="pick" data-ex="${esc(o.ex)}"><span class="code${c?'':' none'}">${c||'—'}</span><div style="flex:1;min-width:0;font-size:14px">${esc(short(o.ex))}<div class="mut sm">${esc(o.mg)}・上次 ${fmtD(o.last)}</div></div><b>${o.lastMax||''}</b></div>`; }).join('') || '<div class="empty">這個部位還沒有機台，可以按下面新增</div>';
 }
+$('rg').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; rgSel = rgSel === b.dataset.g ? '' : b.dataset.g; $('rq').value = '';
+  const sub = (GRP.find(x => x[0] === rgSel) || [,[]])[1][0]; if (sub) $('nmGrp').value = sub; renderPick(); };
 function selectEx(ex, mg) {
   const o = EXS.find(e => e.ex === ex);
   cur = {ex, mg: mg || (o && o.mg)}; editId = null; armId = null; opts.clear();
